@@ -33,7 +33,6 @@ class UserDAO:
         conn.commit()
         conn.close()
 
-    #Видалення даних
     def delete_user(self, user_id):
         conn = self.get_connection()
         cursor = conn.cursor()
@@ -42,7 +41,6 @@ class UserDAO:
         conn.commit()
         conn.close()
 
-    #Зв'язок 1:M (Усі плейлисти одного користувача)
     def get_user_playlists(self, user_id):
         conn = self.get_connection()
         cursor = conn.cursor(dictionary=True)
@@ -52,7 +50,6 @@ class UserDAO:
         conn.close()
         return playlists
 
-    #Зв'язок M:M (Усі пісні з конкретного плейлиста)
     def get_playlist_songs(self, playlist_id):
         conn = self.get_connection()
         cursor = conn.cursor(dictionary=True)
@@ -66,3 +63,52 @@ class UserDAO:
         songs = cursor.fetchall()
         conn.close()
         return songs
+
+    def call_insert_genre(self, name):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        cursor.callproc('sp_insert_genre', (name,))
+        conn.commit()
+        conn.close()
+
+    def call_add_song_to_playlist(self, playlist_name, song_title):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        cursor.callproc('sp_add_song_to_playlist', (playlist_name, song_title))
+        conn.commit()
+        conn.close()
+
+    def call_insert_10_genres(self):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        cursor.callproc('sp_insert_10_genres')
+        conn.commit()
+        conn.close()
+
+    def call_avg_song_duration(self):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        cursor.callproc('sp_show_avg_song_duration')
+        result = None
+        for res in cursor.stored_results():
+            row = res.fetchone()
+            if row and row[0] is not None:
+                result = float(row[0])
+        conn.close()
+        return {"avg_song_duration_seconds": result}
+
+    def call_split_genres_cursor(self):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        cursor.callproc('sp_split_genres_cursor')
+        tables = {}
+        for res in cursor.stored_results():
+            row = res.fetchone()
+            if row:
+                tables = {
+                    "created_table_1": row[0],
+                    "created_table_2": row[1]
+                }
+        conn.commit()
+        conn.close()
+        return tables
